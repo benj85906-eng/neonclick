@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ NeonClick</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600&display=swap');
+  :root {
+    --bg:#060610;--panel:#0d0d22;--border:#1a1a3a;
+    --cyan:#00f5ff;--purple:#a855f7;--pink:#ff2d78;--gold:#ffd700;--green:#00ff88;
+    --text:#c8d0e0;
+    --glow-cyan:0 0 10px #00f5ff88,0 0 30px #00f5ff44;
+    --glow-purple:0 0 10px #a855f788,0 0 30px #a855f744;
+    --glow-pink:0 0 10px #ff2d7888,0 0 30px #ff2d7844;
+    --glow-green:0 0 10px #00ff8888,0 0 30px #00ff8844;
+    --glow-gold:0 0 10px #ffd70088,0 0 30px #ffd70044;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden;display:flex;flex-direction:column;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,245,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;animation:gridMove 20s linear infinite;}
+  @keyframes gridMove{from{background-position:0 0}to{background-position:40px 40px}}
+
+  header{position:relative;z-index:1;text-align:center;padding:18px 10px 6px;}
+  header h1{font-family:'Orbitron',monospace;font-size:clamp(1.3rem,4vw,2rem);font-weight:900;letter-spacing:.2em;background:linear-gradient(90deg,var(--cyan),var(--purple),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 12px #00f5ff88);}
+  .version{font-size:.7rem;color:#444;letter-spacing:.3em;margin-top:3px;}
+
+  /* NAV TABS */
+  .tabs{position:relative;z-index:1;display:flex;gap:6px;padding:8px 16px;max-width:1100px;margin:0 auto;width:100%;}
+  .tab-btn{padding:6px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:#556;font-family:'Orbitron',monospace;font-size:.6rem;letter-spacing:.15em;cursor:pointer;transition:all .2s;}
+  .tab-btn.active{border-color:var(--cyan);color:var(--cyan);box-shadow:var(--glow-cyan);background:#00f5ff0a;}
+  .tab-btn:hover:not(.active){border-color:#334;color:#99a;}
+
+  /* LAYOUT */
+  .layout{position:relative;z-index:1;display:grid;grid-template-columns:240px 1fr 230px;gap:14px;padding:0 16px 16px;flex:1;max-width:1100px;margin:0 auto;width:100%;}
+  .tab-content{display:none;}.tab-content.active{display:contents;}
+
+  /* STATS PANEL */
+  .stats-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;}
+  .stat-block{border-bottom:1px solid var(--border);padding-bottom:8px;}
+  .stat-label{font-size:.62rem;letter-spacing:.2em;color:#556;text-transform:uppercase;}
+  .stat-value{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:700;color:var(--cyan);text-shadow:var(--glow-cyan);word-break:break-all;}
+  .stat-sub{font-size:.72rem;color:#668;margin-top:2px;}
+  .prestige-btn{margin-top:auto;padding:9px;background:transparent;border:1px solid var(--pink);color:var(--pink);font-family:'Orbitron',monospace;font-size:.62rem;letter-spacing:.15em;border-radius:8px;cursor:pointer;transition:all .2s;text-shadow:var(--glow-pink);box-shadow:0 0 8px #ff2d7833;}
+  .prestige-btn:hover:not(:disabled){background:#ff2d7820;box-shadow:var(--glow-pink);}
+  .prestige-btn:disabled{opacity:.3;cursor:not-allowed;border-color:#333;color:#333;text-shadow:none;box-shadow:none;}
+
+  /* COMBO */
+  .combo-display{font-family:'Orbitron',monospace;font-size:.9rem;text-align:center;color:var(--gold);text-shadow:var(--glow-gold);min-height:1.4em;transition:all .2s;}
+  .combo-display.big{font-size:1.4rem;animation:comboPop .3s ease-out;}
+  @keyframes comboPop{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+
+  /* CLICKER CENTER */
+  .clicker-center{display:flex;flex-direction:column;align-items:center;gap:16px;}
+  .click-btn{width:clamp(150px,20vw,210px);height:clamp(150px,20vw,210px);border-radius:50%;background:radial-gradient(circle at 35% 35%,#1a1a3a,#060610);border:2px solid var(--cyan);box-shadow:var(--glow-cyan),inset 0 0 30px #00f5ff11;cursor:pointer;transition:transform .08s,box-shadow .08s;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;user-select:none;outline:none;position:relative;overflow:hidden;}
+  .click-btn::before{content:'';position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(var(--cyan),var(--purple),var(--pink),var(--cyan));z-index:-1;animation:rotate 3s linear infinite;opacity:.5;}
+  @keyframes rotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  .click-btn:active{transform:scale(.92);box-shadow:0 0 40px #00f5ffaa,0 0 80px #00f5ff55,inset 0 0 30px #00f5ff22;}
+  .click-icon{font-size:clamp(2.2rem,4.5vw,3.5rem);line-height:1;}
+  .click-label{font-family:'Orbitron',monospace;font-size:.58rem;letter-spacing:.2em;color:var(--cyan);text-shadow:var(--glow-cyan);}
+  .particle{position:fixed;pointer-events:none;font-family:'Orbitron',monospace;font-weight:700;font-size:.95rem;color:var(--cyan);text-shadow:var(--glow-cyan);animation:floatUp .9s ease-out forwards;z-index:999;}
+  @keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-70px) scale(.6)}}
+  .xp-bar-wrap{width:100%;background:var(--border);border-radius:99px;height:7px;overflow:hidden;}
+  .xp-bar{height:100%;background:linear-gradient(90deg,var(--cyan),var(--purple));border-radius:99px;transition:width .3s;box-shadow:0 0 8px var(--cyan);}
+  .xp-label{font-size:.68rem;color:#556;text-align:center;}
+  .multi-display{font-family:'Orbitron',monospace;font-size:.82rem;color:var(--gold);text-shadow:var(--glow-gold);text-align:center;min-height:1.2em;}
+
+  /* BOSS ZONE */
+  .boss-zone{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .boss-card{width:100%;background:#0a0010;border:1px solid var(--pink);border-radius:10px;padding:12px;text-align:center;}
+  .boss-name{font-family:'Orbitron',monospace;font-size:.8rem;color:var(--pink);text-shadow:var(--glow-pink);margin-bottom:6px;}
+  .boss-emoji{font-size:2.5rem;animation:bossFloat 2s ease-in-out infinite;}
+  @keyframes bossFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .boss-hp-wrap{width:100%;height:10px;background:#200010;border-radius:99px;overflow:hidden;margin:6px 0;}
+  .boss-hp-bar{height:100%;background:linear-gradient(90deg,var(--pink),#ff8800);border-radius:99px;transition:width .3s;box-shadow:0 0 8px var(--pink);}
+  .boss-hp-text{font-size:.68rem;color:#778;font-family:'Orbitron',monospace;}
+  .boss-atk-btn{width:100%;padding:8px;background:transparent;border:1px solid var(--pink);color:var(--pink);font-family:'Orbitron',monospace;font-size:.62rem;letter-spacing:.15em;border-radius:8px;cursor:pointer;transition:all .2s;margin-top:6px;}
+  .boss-atk-btn:hover{background:#ff2d7820;box-shadow:var(--glow-pink);}
+  .no-boss{font-size:.72rem;color:#446;text-align:center;padding:10px;}
+
+  /* UPGRADES */
+  .upgrades-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;max-height:78vh;}
+  .upgrades-title{font-family:'Orbitron',monospace;font-size:.62rem;letter-spacing:.2em;color:var(--purple);text-shadow:var(--glow-purple);text-transform:uppercase;margin-bottom:3px;}
+  .upgrade-card{background:#0a0a1e;border:1px solid var(--border);border-radius:8px;padding:9px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden;}
+  .upgrade-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,rgba(168,85,247,.05));pointer-events:none;}
+  .upgrade-card:hover:not(.locked){border-color:var(--purple);box-shadow:var(--glow-purple);transform:translateX(-2px);}
+  .upgrade-card.locked{opacity:.4;cursor:not-allowed;}
+  .upgrade-card.maxed{border-color:var(--gold);}
+  .upg-header{display:flex;justify-content:space-between;align-items:center;}
+  .upg-name{font-size:.78rem;font-weight:600;color:#dde;}
+  .upg-level{font-family:'Orbitron',monospace;font-size:.58rem;color:var(--purple);background:#1a0a2e;padding:2px 6px;border-radius:99px;}
+  .upg-desc{font-size:.66rem;color:#557;margin:2px 0;}
+  .upg-cost{font-family:'Orbitron',monospace;font-size:.68rem;color:var(--gold);}
+  .upg-bar{width:100%;height:3px;background:#1a1a3a;border-radius:99px;margin-top:5px;overflow:hidden;}
+  .upg-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--pink));transition:width .3s;}
+
+  /* ACHIEVEMENTS BAR */
+  .achievements-bar{position:relative;z-index:1;display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap;justify-content:center;max-width:1100px;margin:0 auto;width:100%;}
+  .ach-badge{padding:3px 10px;border-radius:99px;border:1px solid #222;font-size:.62rem;letter-spacing:.1em;color:#334;transition:all .3s;cursor:default;}
+  .ach-badge.unlocked{border-color:var(--gold);color:var(--gold);text-shadow:0 0 8px #ffd70066;animation:achPop .4s ease-out;}
+  @keyframes achPop{0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+  /* QUESTS TAB */
+  .quests-layout{grid-column:1/-1;display:flex;flex-direction:column;gap:12px;}
+  .quest-section-title{font-family:'Orbitron',monospace;font-size:.7rem;letter-spacing:.2em;color:var(--cyan);text-shadow:var(--glow-cyan);margin-bottom:4px;}
+  .quest-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;}
+  .quest-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;transition:border-color .2s;}
+  .quest-card.done{border-color:var(--green);}
+  .quest-card.claimed{opacity:.5;}
+  .quest-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .quest-name{font-size:.82rem;font-weight:600;color:#dde;}
+  .quest-reward{font-family:'Orbitron',monospace;font-size:.65rem;color:var(--gold);}
+  .quest-desc{font-size:.7rem;color:#557;margin-bottom:8px;}
+  .quest-bar-wrap{width:100%;height:5px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:6px;}
+  .quest-bar-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px;transition:width .4s;}
+  .quest-progress-text{font-size:.65rem;color:#558;}
+  .quest-claim-btn{width:100%;margin-top:8px;padding:6px;background:transparent;border:1px solid var(--green);color:var(--green);font-family:'Orbitron',monospace;font-size:.6rem;letter-spacing:.15em;border-radius:6px;cursor:pointer;transition:all .2s;}
+  .quest-claim-btn:hover{background:#00ff8820;box-shadow:var(--glow-green);}
+  .quest-claim-btn:disabled{opacity:.3;cursor:not-allowed;}
+
+  /* SHOP TAB */
+  .shop-layout{grid-column:1/-1;display:flex;flex-direction:column;gap:12px;}
+  .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
+  .skin-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;cursor:pointer;transition:all .2s;}
+  .skin-card:hover:not(.owned){border-color:var(--purple);box-shadow:var(--glow-purple);}
+  .skin-card.owned{border-color:var(--gold);}
+  .skin-card.active-skin{border-color:var(--cyan);box-shadow:var(--glow-cyan);}
+  .skin-emoji{font-size:2.8rem;margin-bottom:8px;display:block;}
+  .skin-name{font-family:'Orbitron',monospace;font-size:.65rem;letter-spacing:.1em;color:#dde;margin-bottom:4px;}
+  .skin-cost{font-family:'Orbitron',monospace;font-size:.65rem;color:var(--gold);}
+  .skin-owned-tag{font-size:.6rem;color:var(--green);margin-top:4px;}
+
+  /* NOTIF */
+  .notif{position:fixed;top:16px;right:16px;background:#0d0d22ee;border:1px solid var(--gold);color:var(--gold);font-family:'Orbitron',monospace;font-size:.68rem;padding:9px 14px;border-radius:8px;box-shadow:0 0 20px #ffd70044;z-index:9999;animation:notifIn .3s ease-out;pointer-events:none;}
+  @keyframes notifIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+  /* CHEST */
+  .chest-zone{display:flex;gap:8px;justify-content:center;width:100%;}
+  .chest-btn{flex:1;padding:8px 6px;background:#0a0a1e;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;text-align:center;}
+  .chest-btn:hover:not(:disabled){border-color:var(--gold);box-shadow:var(--glow-gold);}
+  .chest-btn:disabled{opacity:.3;cursor:not-allowed;}
+  .chest-icon{font-size:1.4rem;display:block;}
+  .chest-name{font-family:'Orbitron',monospace;font-size:.52rem;color:#668;margin-top:3px;}
+  .chest-cost{font-family:'Orbitron',monospace;font-size:.6rem;color:var(--gold);}
+
+  /* ADMIN */
+  .admin-btn-fixed{position:fixed;bottom:14px;right:14px;z-index:100;background:transparent;border:1px solid #222;color:#333;font-family:'Orbitron',monospace;font-size:.52rem;letter-spacing:.2em;padding:5px 9px;border-radius:6px;cursor:pointer;transition:all .2s;}
+  .admin-btn-fixed:hover{border-color:var(--pink);color:var(--pink);box-shadow:var(--glow-pink);}
+  .admin-overlay{display:none;position:fixed;inset:0;background:#000000cc;z-index:1000;align-items:center;justify-content:center;}
+  .admin-overlay.open{display:flex;}
+  .admin-panel{background:var(--panel);border:1px solid var(--pink);border-radius:16px;padding:22px;width:min(400px,92vw);box-shadow:var(--glow-pink),0 0 60px #ff2d7822;display:flex;flex-direction:column;gap:12px;}
+  .admin-title{font-family:'Orbitron',monospace;font-size:.82rem;letter-spacing:.25em;color:var(--pink);text-shadow:var(--glow-pink);text-align:center;}
+  .admin-auth{display:flex;gap:8px;}
+  .admin-auth input{flex:1;background:#060610;border:1px solid #2a2a4a;border-radius:8px;padding:7px 11px;color:var(--cyan);font-family:'Orbitron',monospace;font-size:.78rem;letter-spacing:.2em;outline:none;transition:border-color .2s;}
+  .admin-auth input:focus{border-color:var(--pink);}
+  .admin-auth button{background:var(--pink);border:none;border-radius:8px;padding:7px 13px;color:#fff;font-family:'Orbitron',monospace;font-size:.62rem;letter-spacing:.1em;cursor:pointer;}
+  .admin-commands{display:none;flex-direction:column;gap:9px;}
+  .admin-commands.visible{display:flex;}
+  .admin-cmd-row{display:flex;gap:7px;align-items:center;}
+  .admin-cmd-row label{font-size:.68rem;color:#668;width:110px;flex-shrink:0;}
+  .admin-cmd-row input{flex:1;background:#060610;border:1px solid #2a2a4a;border-radius:6px;padding:5px 9px;color:var(--gold);font-family:'Orbitron',monospace;font-size:.72rem;outline:none;}
+  .admin-cmd-btn{padding:5px 11px;border-radius:6px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-family:'Orbitron',monospace;font-size:.58rem;cursor:pointer;transition:all .15s;white-space:nowrap;}
+  .admin-cmd-btn:hover{background:#ffd70020;}
+  .admin-quick{display:flex;flex-wrap:wrap;gap:5px;}
+  .admin-quick-btn{padding:5px 11px;border-radius:6px;border:1px solid #2a2a4a;background:transparent;color:var(--purple);font-family:'Rajdhani',sans-serif;font-size:.72rem;font-weight:600;cursor:pointer;transition:all .15s;}
+  .admin-quick-btn:hover{border-color:var(--purple);}
+  .admin-close{align-self:center;background:transparent;border:1px solid #333;color:#556;font-family:'Rajdhani',sans-serif;font-size:.78rem;padding:5px 18px;border-radius:6px;cursor:pointer;}
+  .admin-error{color:var(--pink);font-size:.68rem;text-align:center;font-family:'Orbitron',monospace;}
+  .admin-separator{border:none;border-top:1px solid var(--border);}
+
+  @media(max-width:720px){
+    .layout{grid-template-columns:1fr;}
+    .upgrades-panel{max-height:260px;display:grid;grid-template-columns:1fr 1fr;}
+    .upgrades-title{grid-column:1/-1;}
+    .tabs{flex-wrap:wrap;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ NEONCLICK</h1>
+  <div class="version">v2.0 · BY FRENCH_DRAGON02</div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('game')">🎮 JOUER</button>
+  <button class="tab-btn" onclick="switchTab('quests')">📋 QUÊTES</button>
+  <button class="tab-btn" onclick="switchTab('shop')">🛒 SHOP</button>
+</div>
+
+<div class="layout" id="layout-game">
+
+  <!-- STATS -->
+  <div class="stats-panel">
+    <div class="stat-block">
+      <div class="stat-label">⚡ Énergie</div>
+      <div class="stat-value" id="energy">0</div>
+      <div class="stat-sub" id="cps-display">0 /sec</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">🖱️ Par clic</div>
+      <div class="stat-value" id="cpc-display">1</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">✨ Total gagné</div>
+      <div class="stat-value" id="total">0</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">🏆 Prestige</div>
+      <div class="stat-value" id="prestige-lvl" style="color:var(--pink);text-shadow:var(--glow-pink)">0</div>
+      <div class="stat-sub">×<span id="prestige-bonus">1.0</span> bonus</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">🔥 Combo</div>
+      <div class="stat-value" id="combo-stat" style="color:var(--gold);text-shadow:var(--glow-gold)">0×</div>
+      <div class="stat-sub">Max: <span id="combo-max">0</span>×</div>
+    </div>
+    <div>
+      <div class="stat-label" style="margin-bottom:5px">Niveau <span id="lvl-num">1</span></div>
+      <div class="xp-bar-wrap"><div class="xp-bar" id="xp-bar" style="width:0%"></div></div>
+      <div class="xp-label"><span id="xp-cur">0</span> / <span id="xp-max">100</span> XP</div>
+    </div>
+    <button class="prestige-btn" id="prestige-btn" disabled onclick="prestige()">
+      ⭕ PRESTIGE<br><span id="prestige-req" style="font-size:.52rem">Besoin: 1M</span>
+    </button>
+  </div>
+
+  <!-- CLICKER CENTER -->
+  <div class="clicker-center">
+    <div class="multi-display" id="multi-display"></div>
+    <div class="combo-display" id="combo-display"></div>
+    <button class="click-btn" id="click-btn" onclick="doClick(event)">
+      <span class="click-icon" id="click-icon">⚡</span>
+      <span class="click-label">CLICK</span>
+    </button>
+    <div class="xp-bar-wrap" style="max-width:280px;width:100%">
+      <div class="xp-bar" id="xp-bar2" style="width:0%"></div>
+    </div>
+
+    <!-- COFFRES -->
+    <div class="chest-zone">
+      <button class="chest-btn" id="chest-basic" onclick="openChest('basic')" disabled>
+        <span class="chest-icon">📦</span>
+        <span class="chest-name">COFFRE</span>
+        <span class="chest-cost" id="chest-basic-cost">500</span>
+      </button>
+      <button class="chest-btn" id="chest-epic" onclick="openChest('epic')" disabled>
+        <span class="chest-icon">🎁</span>
+        <span class="chest-name">ÉPIQUE</span>
+        <span class="chest-cost" id="chest-epic-cost">5K</span>
+      </button>
+      <button class="chest-btn" id="chest-legendary" onclick="openChest('legendary')" disabled>
+        <span class="chest-icon">👑</span>
+        <span class="chest-name">LÉGEND</span>
+        <span class="chest-cost" id="chest-legendary-cost">50K</span>
+      </button>
+    </div>
+
+    <!-- BOSS -->
+    <div class="boss-zone" id="boss-zone"></div>
+  </div>
+
+  <!-- UPGRADES -->
+  <div class="upgrades-panel" id="upgrades-panel">
+    <div class="upgrades-title">🔧 Améliorations</div>
+  </div>
+
+</div>
+
+<!-- QUESTS TAB -->
+<div class="layout" id="layout-quests" style="display:none">
+  <div class="quests-layout">
+    <div class="quest-section-title">📋 QUÊTES ACTIVES</div>
+    <div class="quest-grid" id="quest-grid"></div>
+    <div class="quest-section-title" style="margin-top:8px">✅ QUÊTES TERMINÉES</div>
+    <div class="quest-grid" id="quest-done-grid"></div>
+  </div>
+</div>
+
+<!-- SHOP TAB -->
+<div class="layout" id="layout-shop" style="display:none">
+  <div class="shop-layout">
+    <div class="quest-section-title">🛒 SKINS DU BOUTON</div>
+    <div class="shop-grid" id="shop-grid"></div>
+  </div>
+</div>
+
+<div class="achievements-bar" id="achievements-bar"></div>
+
+<!-- ADMIN BTN -->
+<button class="admin-btn-fixed" onclick="openAdmin()">⚙ ADMIN</button>
+
+<!-- ADMIN OVERLAY -->
+<div class="admin-overlay" id="admin-overlay" onclick="closeAdminIfOutside(event)">
+  <div class="admin-panel" id="admin-panel">
+    <div class="admin-title">⚠ PANEL ADMIN ⚠</div>
+    <div class="admin-auth" id="admin-auth">
+      <input type="password" id="admin-code-input" placeholder="CODE ADMIN" maxlength="20" onkeydown="if(event.key==='Enter')checkAdminCode()"/>
+      <button onclick="checkAdminCode()">OK</button>
+    </div>
+    <div class="admin-error" id="admin-error"></div>
+    <div class="admin-commands" id="admin-commands">
+      <div class="admin-cmd-row"><label>⚡ Énergie</label><input type="number" id="cmd-energy" placeholder="Montant"/><button class="admin-cmd-btn" onclick="adminSetEnergy()">SET</button></div>
+      <div class="admin-cmd-row"><label>🏆 Prestige</label><input type="number" id="cmd-prestige" placeholder="Niveau"/><button class="admin-cmd-btn" onclick="adminSetPrestige()">SET</button></div>
+      <div class="admin-cmd-row"><label>📊 Niveau</label><input type="number" id="cmd-level" placeholder="Niveau"/><button class="admin-cmd-btn" onclick="adminSetLevel()">SET</button></div>
+      <hr class="admin-separator"/>
+      <div class="admin-quick">
+        <button class="admin-quick-btn" onclick="adminAdd(1e6)">+1M ⚡</button>
+        <button class="admin-quick-btn" onclick="adminAdd(1e9)">+1B ⚡</button>
+        <button class="admin-quick-btn" onclick="adminAdd(1e12)">+1T ⚡</button>
+        <button class="admin-quick-btn" onclick="adminMaxUpgrades()">MAX UPG</button>
+        <button class="admin-quick-btn" onclick="adminUnlockAll()">ALL SUCCÈS</button>
+        <button class="admin-quick-btn" onclick="adminActivateMulti()">MULTI ×10</button>
+        <button class="admin-quick-btn" onclick="adminSpawnBoss()">SPAWN BOSS</button>
+        <button class="admin-quick-btn" onclick="adminGiveTokens(1000)">+1000 TOKENS</button>
+        <button class="admin-quick-btn" onclick="adminReset()" style="border-color:var(--pink);color:var(--pink)">🗑 RESET</button>
+      </div>
+    </div>
+    <button class="admin-close" onclick="closeAdmin()">FERMER</button>
+  </div>
+</div>
+
+<script>
+// ===================== STATE =====================
+let state = {
+  energy:0, totalEarned:0, cpc:1, cps:0,
+  level:1, xp:0, xpMax:100,
+  prestige:0, prestigeBonus:1,
+  multiActive:false, multiEnd:0, multiMult:1,
+  combo:0, comboMax:0, lastClick:0,
+  tokens:0, // monnaie secondaire
+  upgrades:{}, achievements:{},
+  ownedSkins:['default'], activeSkin:'default',
+  questProgress:{}, questClaimed:{},
+  bossActive:false, bossId:0, bossHp:0, bossMaxHp:0,
+  totalClicks:0, totalBossKills:0, chestsOpened:0,
+  totalQuestsDone:0,
+};
+
+// ===================== UPGRADES =====================
+const UPGRADES = [
+  {id:'cursor',   name:'🖱️ Curseur',     desc:'+1 par clic',      baseCost:15,    maxLvl:50, type:'cpc', value:1},
+  {id:'chip',     name:'💾 Nano-Chip',    desc:'+0.5/sec',         baseCost:80,    maxLvl:40, type:'cps', value:0.5},
+  {id:'laser',    name:'🔴 Laser',        desc:'+5 par clic',      baseCost:500,   maxLvl:30, type:'cpc', value:5},
+  {id:'reactor',  name:'⚛️ Réacteur',    desc:'+5/sec',           baseCost:2000,  maxLvl:25, type:'cps', value:5},
+  {id:'quantum',  name:'🌀 Quantique',    desc:'+25 par clic',     baseCost:10000, maxLvl:20, type:'cpc', value:25},
+  {id:'nexus',    name:'🕸️ Nexus',       desc:'+50/sec',          baseCost:50000, maxLvl:15, type:'cps', value:50},
+  {id:'singularity',name:'🌌 Singularité',desc:'+500 par clic',   baseCost:500000,maxLvl:10, type:'cpc', value:500},
+  {id:'oracle',   name:'🔮 Oracle',       desc:'+500/sec',         baseCost:2e6,   maxLvl:8,  type:'cps', value:500},
+  {id:'god',      name:'⭐ Dieu-Machine', desc:'+5000 par clic',   baseCost:10e6,  maxLvl:5,  type:'cpc', value:5000},
+  {id:'hyper',    name:'⚡ HyperDrive',   desc:'Multi ×3 (30s)',   baseCost:25000, maxLvl:99, type:'multi', value:0},
+  {id:'combo_up', name:'🔥 Combo Boost',  desc:'Combo dure +1s',   baseCost:8000,  maxLvl:10, type:'combo', value:1},
+];
+
+// ===================== ACHIEVEMENTS =====================
+const ACHIEVEMENTS = [
+  {id:'first',    name:'⚡ Premier Clic',   condition:s=>s.totalEarned>=1},
+  {id:'k1',       name:'💫 1K Énergie',     condition:s=>s.totalEarned>=1000},
+  {id:'k10',      name:'🌟 10K Énergie',    condition:s=>s.totalEarned>=10000},
+  {id:'k100',     name:'✨ 100K Énergie',   condition:s=>s.totalEarned>=100000},
+  {id:'m1',       name:'🌌 1M Énergie',     condition:s=>s.totalEarned>=1e6},
+  {id:'b1',       name:'💎 1B Énergie',     condition:s=>s.totalEarned>=1e9},
+  {id:'lv5',      name:'🔥 Niveau 5',       condition:s=>s.level>=5},
+  {id:'lv10',     name:'💪 Niveau 10',      condition:s=>s.level>=10},
+  {id:'lv25',     name:'👑 Niveau 25',      condition:s=>s.level>=25},
+  {id:'pres',     name:'⭕ Prestige',       condition:s=>s.prestige>=1},
+  {id:'pres3',    name:'🌈 Prestige ×3',    condition:s=>s.prestige>=3},
+  {id:'combo10',  name:'🔥 Combo ×10',      condition:s=>s.comboMax>=10},
+  {id:'combo50',  name:'💥 Combo ×50',      condition:s=>s.comboMax>=50},
+  {id:'boss1',    name:'⚔️ Boss Tué',       condition:s=>s.totalBossKills>=1},
+  {id:'boss10',   name:'🗡️ Tueur de Bos',  condition:s=>s.totalBossKills>=10},
+  {id:'chest5',   name:'📦 5 Coffres',      condition:s=>s.chestsOpened>=5},
+  {id:'quest5',   name:'📋 5 Quêtes',       condition:s=>s.totalQuestsDone>=5},
+  {id:'clicks100',name:'👆 100 Clics',      condition:s=>s.totalClicks>=100},
+  {id:'clicks1k', name:'🖱️ 1000 Clics',    condition:s=>s.totalClicks>=1000},
+  {id:'rich',     name:'💰 Riche',          condition:s=>s.tokens>=500},
+];
+
+// ===================== QUESTS =====================
+const QUEST_DEFS = [
+  {id:'q_click50',   name:'Clique 50 fois',         desc:'Faire 50 clics',              type:'clicks',  target:50,   reward:200,   rewardType:'energy'},
+  {id:'q_click500',  name:'Clique 500 fois',         desc:'Faire 500 clics',             type:'clicks',  target:500,  reward:2000,  rewardType:'energy'},
+  {id:'q_earn1k',    name:'Gagner 1K énergie',       desc:'Accumuler 1000 énergie',      type:'total',   target:1000, reward:500,   rewardType:'energy'},
+  {id:'q_earn100k',  name:'Gagner 100K énergie',     desc:'Accumuler 100K énergie',      type:'total',   target:1e5,  reward:5000,  rewardType:'energy'},
+  {id:'q_boss',      name:'Tuer un boss',            desc:'Vaincre un boss',             type:'bosses',  target:1,    reward:50,    rewardType:'tokens'},
+  {id:'q_boss5',     name:'5 Boss tués',             desc:'Vaincre 5 boss',              type:'bosses',  target:5,    reward:200,   rewardType:'tokens'},
+  {id:'q_chest',     name:'Ouvrir un coffre',        desc:'Ouvrir n\'importe quel coffre', type:'chests', target:1,   reward:300,   rewardType:'energy'},
+  {id:'q_chest10',   name:'10 Coffres ouverts',      desc:'Ouvrir 10 coffres',           type:'chests',  target:10,  reward:100,   rewardType:'tokens'},
+  {id:'q_combo10',   name:'Combo ×10',               desc:'Atteindre un combo de 10',    type:'combomax',target:10,  reward:1000,  rewardType:'energy'},
+  {id:'q_upg5',      name:'5 Améliorations',         desc:'Acheter 5 niveaux d\'amélios', type:'upgcount',target:5,  reward:800,   rewardType:'energy'},
+  {id:'q_lvl5',      name:'Niveau 5',                desc:'Atteindre le niveau 5',       type:'level',   target:5,   reward:1500,  rewardType:'energy'},
+  {id:'q_prestige',  name:'Premier Prestige',        desc:'Effectuer un prestige',       type:'prestige',target:1,   reward:500,   rewardType:'tokens'},
+];
+
+// ===================== SKINS =====================
+const SKINS = [
+  {id:'default',  name:'DÉFAUT',   icon:'⚡', cost:0,    costType:'energy'},
+  {id:'fire',     name:'FEU',      icon:'🔥', cost:5000, costType:'energy'},
+  {id:'ice',      name:'GLACE',    icon:'❄️', cost:5000, costType:'energy'},
+  {id:'star',     name:'ÉTOILE',   icon:'⭐', cost:15000,costType:'energy'},
+  {id:'skull',    name:'SKULL',    icon:'💀', cost:50,   costType:'tokens'},
+  {id:'dragon',   name:'DRAGON',   icon:'🐉', cost:100,  costType:'tokens'},
+  {id:'gem',      name:'GEMME',    icon:'💎', cost:200,  costType:'tokens'},
+  {id:'crown',    name:'COURONNE', icon:'👑', cost:500,  costType:'tokens'},
+  {id:'alien',    name:'ALIEN',    icon:'👾', cost:1000, costType:'tokens'},
+];
+
+// ===================== BOSSES =====================
+const BOSS_LIST = [
+  {id:0, name:'GLITCH-0',     emoji:'👾', hp:500,    reward:2000,  tokenReward:10},
+  {id:1, name:'NEON-SPIDER',  emoji:'🕷️',hp:5000,   reward:20000, tokenReward:30},
+  {id:2, name:'VOID-TITAN',   emoji:'🤖', hp:50000,  reward:200000,tokenReward:100},
+  {id:3, name:'OMEGA-GOD',    emoji:'💀', hp:500000, reward:2e6,   tokenReward:500},
+];
+
+// ===================== CHEST DEFS =====================
+const CHESTS = {
+  basic:     {cost:500,   costType:'energy', rewards:[
+    {w:50, type:'energy', v:()=>Math.floor(state.cpc*50+Math.random()*500)},
+    {w:30, type:'cpc_bonus', v:()=>Math.ceil(state.cpc*0.1+1)},
+    {w:15, type:'tokens', v:()=>Math.floor(Math.random()*5+1)},
+    {w:5,  type:'multi30', v:()=>2},
+  ]},
+  epic:      {cost:5000,  costType:'energy', rewards:[
+    {w:40, type:'energy', v:()=>Math.floor(state.cpc*200+Math.random()*5000)},
+    {w:25, type:'cpc_bonus', v:()=>Math.ceil(state.cpc*0.3+5)},
+    {w:20, type:'tokens', v:()=>Math.floor(Math.random()*20+5)},
+    {w:10, type:'multi30', v:()=>3},
+    {w:5,  type:'xp_bonus', v:()=>500},
+  ]},
+  legendary: {cost:50000, costType:'energy', rewards:[
+    {w:30, type:'energy', v:()=>Math.floor(state.cpc*1000+Math.random()*50000)},
+    {w:25, type:'cpc_bonus', v:()=>Math.ceil(state.cpc+20)},
+    {w:20, type:'tokens', v:()=>Math.floor(Math.random()*100+20)},
+    {w:15, type:'multi30', v:()=>5},
+    {w:10, type:'xp_bonus', v:()=>2000},
+  ]},
+};
+
+// ===================== INIT =====================
+function init() {
+  const saved = localStorage.getItem('neonclick_save_v2');
+  if (saved) { try { const d=JSON.parse(saved); Object.keys(d).forEach(k=>{if(k in state)state[k]=d[k];}); } catch(e){} }
+  UPGRADES.forEach(u=>{if(!state.upgrades[u.id])state.upgrades[u.id]=0;});
+  QUEST_DEFS.forEach(q=>{if(!state.questProgress[q.id])state.questProgress[q.id]=0;});
+  if(!state.ownedSkins)state.ownedSkins=['default'];
+  if(!state.activeSkin)state.activeSkin='default';
+  recalcStats();
+  renderUpgrades();
+  renderAchievements();
+  renderShop();
+  renderQuests();
+  renderBoss();
+  updateUI();
+  // Try spawn boss on load if none active
+  if(!state.bossActive) trySpawnBoss();
+}
+
+function recalcStats() {
+  let cpc=1,cps=0;
+  UPGRADES.forEach(u=>{
+    const lvl=state.upgrades[u.id]||0;
+    if(u.type==='cpc') cpc+=u.value*lvl;
+    if(u.type==='cps') cps+=u.value*lvl;
+  });
+  state.cpc=cpc*state.prestigeBonus;
+  state.cps=cps*state.prestigeBonus;
+}
+
+// ===================== TABS =====================
+function switchTab(t) {
+  document.getElementById('layout-game').style.display  = t==='game'   ? '' : 'none';
+  document.getElementById('layout-quests').style.display= t==='quests' ? '' : 'none';
+  document.getElementById('layout-shop').style.display  = t==='shop'   ? '' : 'none';
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.classList.toggle('active', ['game','quests','shop'][i]===t);
+  });
+  if(t==='quests') renderQuests();
+  if(t==='shop')   renderShop();
+}
+
+// ===================== CLICK =====================
+let comboTimeout;
+function doClick(e) {
+  const now=Date.now();
+  const comboDuration=3000+(state.upgrades['combo_up']||0)*1000;
+  if(now-state.lastClick<comboDuration) {
+    state.combo++;
+  } else {
+    state.combo=1;
+  }
+  state.lastClick=now;
+  if(state.combo>state.comboMax) state.comboMax=state.combo;
+  state.totalClicks++;
+
+  const mult=(state.multiActive&&now<state.multiEnd)?state.multiMult:1;
+  const comboBonus=1+Math.floor(state.combo/10)*0.1;
+  const gained=Math.floor(state.cpc*mult*comboBonus);
+  state.energy+=gained;
+  state.totalEarned+=gained;
+  addXP(gained);
+
+  // Boss damage
+  if(state.bossActive) {
+    const dmg=Math.max(1,Math.floor(state.cpc*0.5));
+    state.bossHp-=dmg;
+    if(state.bossHp<=0) killBoss();
+    else renderBoss();
+  }
+
+  updateQuestProgress('clicks',1);
+  spawnParticle(e,'+'+formatNum(gained));
+  updateUI();
+  checkAchievements();
+  save();
+
+  clearTimeout(comboTimeout);
+  comboTimeout=setTimeout(()=>{state.combo=0;updateUI();},comboDuration);
+}
+
+// ===================== BOSS =====================
+let bossSpawnTimer;
+function trySpawnBoss() {
+  clearTimeout(bossSpawnTimer);
+  // Spawn every 2 minutes or on demand
+  bossSpawnTimer=setTimeout(()=>{
+    if(!state.bossActive) spawnBoss();
+  },120000);
+}
+
+function spawnBoss(forceId) {
+  const maxBoss=Math.min(state.prestige, BOSS_LIST.length-1);
+  const idx=forceId!==undefined?forceId:Math.floor(Math.random()*(maxBoss+1));
+  const boss=BOSS_LIST[idx];
+  const hpMult=1+state.prestige*0.5;
+  state.bossActive=true;
+  state.bossId=idx;
+  state.bossHp=Math.floor(boss.hp*hpMult);
+  state.bossMaxHp=state.bossHp;
+  renderBoss();
+  showNotif('⚠️ BOSS APPARU : '+boss.name+' !');
+  save();
+}
+
+function killBoss() {
+  const boss=BOSS_LIST[state.bossId];
+  state.bossActive=false;
+  state.totalBossKills++;
+  const hpMult=1+state.prestige*0.5;
+  const reward=Math.floor(boss.reward*hpMult);
+  const tokens=boss.tokenReward;
+  state.energy+=reward;
+  state.totalEarned+=reward;
+  state.tokens+=tokens;
+  updateQuestProgress('bosses',1);
+  showNotif('💥 BOSS VAINCU ! +'+formatNum(reward)+' ⚡ +'+tokens+' 🪙');
+  renderBoss();
+  checkAchievements();
+  save();
+  trySpawnBoss();
+}
+
+function attackBoss() {
+  if(!state.bossActive) return;
+  // Auto-attack: deal CPC damage
+  const dmg=Math.max(1,Math.floor(state.cpc*5));
+  state.bossHp-=dmg;
+  if(state.bossHp<=0) killBoss();
+  else renderBoss();
+  save();
+}
+
+function renderBoss() {
+  const zone=document.getElementById('boss-zone');
+  if(!state.bossActive) {
+    const next=document.getElementById('boss-zone');
+    next.innerHTML='<div class="no-boss">⏳ Prochain boss dans ~2min...</div>';
+    return;
+  }
+  const boss=BOSS_LIST[state.bossId];
+  const pct=(state.bossHp/state.bossMaxHp*100).toFixed(1);
+  zone.innerHTML=`
+    <div class="boss-card">
+      <div class="boss-name">${boss.name}</div>
+      <div class="boss-emoji">${boss.emoji}</div>
+      <div class="boss-hp-wrap"><div class="boss-hp-bar" style="width:${pct}%"></div></div>
+      <div class="boss-hp-text">${formatNum(Math.max(0,state.bossHp))} / ${formatNum(state.bossMaxHp)} HP</div>
+      <button class="boss-atk-btn" onclick="attackBoss()">⚔️ ATTAQUER (×5 CPC)</button>
+    </div>
+  `;
+}
+
+// ===================== CHESTS =====================
+function openChest(type) {
+  const def=CHESTS[type];
+  if(state.energy<def.cost) return;
+  state.energy-=def.cost;
+  state.chestsOpened++;
+
+  const total=def.rewards.reduce((a,r)=>a+r.w,0);
+  let rnd=Math.random()*total;
+  let chosen=def.rewards[def.rewards.length-1];
+  for(const r of def.rewards){ rnd-=r.w; if(rnd<=0){chosen=r;break;} }
+
+  const val=chosen.v();
+  switch(chosen.type) {
+    case 'energy':
+      state.energy+=val;state.totalEarned+=val;
+      showNotif('📦 +'+formatNum(val)+' ⚡');break;
+    case 'cpc_bonus':
+      state.cpc+=val;
+      showNotif('📦 +'+formatNum(val)+' par clic (temporaire) !');
+      setTimeout(()=>recalcStats(),0);break;
+    case 'tokens':
+      state.tokens+=val;
+      showNotif('📦 +'+val+' 🪙 TOKENS');break;
+    case 'multi30':
+      state.multiActive=true;state.multiMult=val;state.multiEnd=Date.now()+30000;
+      showNotif('📦 MULTI ×'+val+' — 30 SEC !');break;
+    case 'xp_bonus':
+      addXP(val);
+      showNotif('📦 +'+formatNum(val)+' XP');break;
+  }
+  updateQuestProgress('chests',1);
+  updateUI();checkAchievements();save();
+}
+
+// ===================== SHOP =====================
+function renderShop() {
+  const grid=document.getElementById('shop-grid');
+  if(!grid) return;
+  grid.innerHTML='';
+  SKINS.forEach(s=>{
+    const owned=state.ownedSkins.includes(s.id);
+    const active=state.activeSkin===s.id;
+    const div=document.createElement('div');
+    div.className='skin-card'+(owned?' owned':'')+(active?' active-skin':'');
+    const costStr=s.cost===0?'GRATUIT':''+s.cost+(s.costType==='tokens'?' 🪙':' ⚡');
+    div.innerHTML=`
+      <span class="skin-emoji">${s.icon}</span>
+      <div class="skin-name">${s.name}</div>
+      <div class="skin-cost">${owned?(active?'✅ ACTIF':'✔ POSSÉDÉ'):costStr}</div>
+    `;
+    div.onclick=()=>buySkin(s.id);
+    grid.appendChild(div);
+  });
+}
+
+function buySkin(id) {
+  const s=SKINS.find(x=>x.id===id);
+  if(!s) return;
+  if(state.ownedSkins.includes(s.id)) {
+    state.activeSkin=s.id;
+    document.getElementById('click-icon').textContent=s.icon;
+    save(); renderShop(); return;
+  }
+  if(s.costType==='energy' && state.energy>=s.cost){state.energy-=s.cost;}
+  else if(s.costType==='tokens' && state.tokens>=s.cost){state.tokens-=s.cost;}
+  else { showNotif('❌ Pas assez de ressources !'); return; }
+  state.ownedSkins.push(s.id);
+  state.activeSkin=s.id;
+  document.getElementById('click-icon').textContent=s.icon;
+  showNotif('🎨 SKIN ' + s.name + ' débloqué !');
+  updateUI(); save(); renderShop();
+}
+
+// ===================== QUESTS =====================
+function updateQuestProgress(type, amount) {
+  QUEST_DEFS.forEach(q=>{
+    if(state.questClaimed[q.id]) return;
+    let prog=state.questProgress[q.id]||0;
+    let updated=false;
+    if(q.type===type){prog=Math.min(q.target,prog+amount);updated=true;}
+    if(q.type==='total')   {prog=Math.min(q.target,state.totalEarned);updated=true;}
+    if(q.type==='level')   {prog=Math.min(q.target,state.level);updated=true;}
+    if(q.type==='prestige'){prog=Math.min(q.target,state.prestige);updated=true;}
+    if(q.type==='combomax'){prog=Math.min(q.target,state.comboMax);updated=true;}
+    if(q.type==='upgcount'){prog=Math.min(q.target,Object.values(state.upgrades).reduce((a,b)=>a+b,0));updated=true;}
+    if(updated) state.questProgress[q.id]=prog;
+  });
+}
+
+function claimQuest(id) {
+  const q=QUEST_DEFS.find(x=>x.id===id);
+  if(!q||state.questClaimed[id]) return;
+  if((state.questProgress[id]||0)<q.target) return;
+  state.questClaimed[id]=true;
+  state.totalQuestsDone++;
+  if(q.rewardType==='energy'){state.energy+=q.reward;state.totalEarned+=q.reward;showNotif('✅ Quête ! +'+formatNum(q.reward)+' ⚡');}
+  if(q.rewardType==='tokens'){state.tokens+=q.reward;showNotif('✅ Quête ! +'+q.reward+' 🪙');}
+  updateUI(); save(); renderQuests();
+}
+
+function renderQuests() {
+  const grid=document.getElementById('quest-grid');
+  const doneGrid=document.getElementById('quest-done-grid');
+  if(!grid||!doneGrid) return;
+  grid.innerHTML=''; doneGrid.innerHTML='';
+  // Sync progress
+  updateQuestProgress('total',0);
+  updateQuestProgress('level',0);
+  updateQuestProgress('prestige',0);
+  updateQuestProgress('combomax',0);
+  updateQuestProgress('upgcount',0);
+
+  QUEST_DEFS.forEach(q=>{
+    const prog=state.questProgress[q.id]||0;
+    const done=prog>=q.target;
+    const claimed=!!state.questClaimed[q.id];
+    const pct=Math.min(100,(prog/q.target*100)).toFixed(0);
+    const rewardStr=q.reward+(q.rewardType==='tokens'?' 🪙':' ⚡');
+    const div=document.createElement('div');
+    div.className='quest-card'+(done&&!claimed?' done':'')+(claimed?' claimed':'');
+    div.innerHTML=`
+      <div class="quest-header"><span class="quest-name">${q.name}</span><span class="quest-reward">+${rewardStr}</span></div>
+      <div class="quest-desc">${q.desc}</div>
+      <div class="quest-bar-wrap"><div class="quest-bar-fill" style="width:${pct}%"></div></div>
+      <div class="quest-progress-text">${formatNum(prog)} / ${formatNum(q.target)}</div>
+      ${!claimed?`<button class="quest-claim-btn" ${done?'':'disabled'} onclick="claimQuest('${q.id}')">
+        ${done?'RÉCUPÉRER ✨':'EN COURS...'}
+      </button>`:'<div style="font-size:.65rem;color:var(--green);margin-top:6px">✅ RÉCLAMÉE</div>'}
+    `;
+    if(claimed) doneGrid.appendChild(div);
+    else grid.appendChild(div);
+  });
+}
+
+// ===================== PRESTIGE =====================
+function prestige() {
+  const needed=1000000*Math.pow(5,state.prestige);
+  if(state.totalEarned<needed) return;
+  state.prestige++;
+  state.prestigeBonus=1+state.prestige*0.5;
+  state.energy=0;state.totalEarned=0;
+  state.level=1;state.xp=0;state.xpMax=100;
+  state.combo=0;
+  UPGRADES.forEach(u=>state.upgrades[u.id]=0);
+  updateQuestProgress('prestige',0);
+  recalcStats();renderUpgrades();renderAchievements();updateUI();
+  save();showNotif('⭕ PRESTIGE '+state.prestige+' — BONUS ×'+state.prestigeBonus.toFixed(1));
+}
+
+// ===================== XP =====================
+function addXP(amount) {
+  state.xp+=Math.ceil(amount*0.01);
+  while(state.xp>=state.xpMax){
+    state.xp-=state.xpMax;state.level++;
+    state.xpMax=Math.floor(100*Math.pow(1.4,state.level-1));
+    showNotif('🔥 NIVEAU '+state.level+' !');
+    updateQuestProgress('level',0);
+  }
+}
+
+// ===================== AUTO CPS =====================
+setInterval(()=>{
+  if(state.cps>0){
+    const mult=(state.multiActive&&Date.now()<state.multiEnd)?state.multiMult:1;
+    const gained=state.cps/20*mult;
+    state.energy+=gained;state.totalEarned+=gained;
+    addXP(gained);
+    updateQuestProgress('total',0);
+    updateUI();checkAchievements();
+  }
+  if(state.multiActive&&Date.now()>=state.multiEnd){state.multiActive=false;state.multiMult=1;}
+  save();
+},50);
+
+// ===================== UPGRADES =====================
+function buyUpgrade(id) {
+  const def=UPGRADES.find(u=>u.id===id);
+  const lvl=state.upgrades[id]||0;
+  if(lvl>=def.maxLvl) return;
+  const cost=upgradeCost(def,lvl);
+  if(state.energy<cost) return;
+  if(def.type==='multi'){
+    state.energy-=cost;
+    state.multiActive=true;state.multiMult=3;state.multiEnd=Date.now()+30000;
+    state.upgrades[id]=(state.upgrades[id]||0)+1;
+    showNotif('⚡ MULTIPLICATEUR ×3 — 30 SEC !');
+  } else {
+    state.energy-=cost;
+    state.upgrades[id]=(state.upgrades[id]||0)+1;
+  }
+  updateQuestProgress('upgcount',0);
+  recalcStats();renderUpgrades();updateUI();checkAchievements();save();
+}
+
+function upgradeCost(def,lvl){return Math.floor(def.baseCost*Math.pow(1.15,lvl));}
+
+function renderUpgrades() {
+  const panel=document.getElementById('upgrades-panel');
+  panel.innerHTML='<div class="upgrades-title">🔧 Améliorations</div>';
+  UPGRADES.forEach(u=>{
+    const lvl=state.upgrades[u.id]||0;
+    const cost=upgradeCost(u,lvl);
+    const locked=state.energy<cost||lvl>=u.maxLvl;
+    const div=document.createElement('div');
+    div.className='upgrade-card'+(locked?' locked':'')+(lvl>=u.maxLvl?' maxed':'');
+    div.id='upg-'+u.id;div.onclick=()=>buyUpgrade(u.id);
+    div.innerHTML=`
+      <div class="upg-header"><span class="upg-name">${u.name}</span><span class="upg-level">Nv.${lvl}</span></div>
+      <div class="upg-desc">${u.desc}</div>
+      <div class="upg-cost">${lvl>=u.maxLvl?'MAX':'⚡ '+formatNum(cost)}</div>
+      <div class="upg-bar"><div class="upg-fill" style="width:${lvl/u.maxLvl*100}%"></div></div>
+    `;
+    panel.appendChild(div);
+  });
+}
+
+// ===================== ACHIEVEMENTS =====================
+function renderAchievements() {
+  const bar=document.getElementById('achievements-bar');
+  bar.innerHTML='';
+  ACHIEVEMENTS.forEach(a=>{
+    const div=document.createElement('div');
+    div.className='ach-badge'+(state.achievements[a.id]?' unlocked':'');
+    div.id='ach-'+a.id;div.textContent=a.name;div.title=a.name;
+    bar.appendChild(div);
+  });
+}
+
+function checkAchievements() {
+  let changed=false;
+  ACHIEVEMENTS.forEach(a=>{
+    if(!state.achievements[a.id]&&a.condition(state)){
+      state.achievements[a.id]=true;
+      const el=document.getElementById('ach-'+a.id);
+      if(el) el.classList.add('unlocked');
+      showNotif('🏆 SUCCÈS : '+a.name);
+      changed=true;
+    }
+  });
+  if(changed) save();
+}
+
+// ===================== UI UPDATE =====================
+function updateUI() {
+  document.getElementById('energy').textContent=formatNum(Math.floor(state.energy));
+  document.getElementById('cps-display').textContent=formatNum(state.cps.toFixed(1))+' /sec';
+  document.getElementById('cpc-display').textContent=formatNum(Math.floor(state.cpc));
+  document.getElementById('total').textContent=formatNum(Math.floor(state.totalEarned));
+  document.getElementById('lvl-num').textContent=state.level;
+  document.getElementById('xp-cur').textContent=formatNum(Math.floor(state.xp));
+  document.getElementById('xp-max').textContent=formatNum(state.xpMax);
+  const pct=(state.xp/state.xpMax*100).toFixed(1);
+  document.getElementById('xp-bar').style.width=pct+'%';
+  document.getElementById('xp-bar2').style.width=pct+'%';
+  document.getElementById('prestige-lvl').textContent=state.prestige;
+  document.getElementById('prestige-bonus').textContent=state.prestigeBonus.toFixed(1);
+  document.getElementById('combo-stat').textContent=state.combo+'×';
+  document.getElementById('combo-max').textContent=state.comboMax;
+
+  // Combo display
+  const cd=document.getElementById('combo-display');
+  if(state.combo>=5){
+    cd.textContent='🔥 COMBO ×'+state.combo+(state.combo>=20?' 💥':'');
+    cd.className='combo-display'+(state.combo>=10?' big':'');
+  } else {
+    cd.textContent='';cd.className='combo-display';
+  }
+
+  // Multi
+  const md=document.getElementById('multi-display');
+  if(state.multiActive&&Date.now()<state.multiEnd){
+    const rem=Math.ceil((state.multiEnd-Date.now())/1000);
+    md.textContent='⚡ MULTI ×'+state.multiMult+' — '+rem+'s';
+  } else md.textContent='';
+
+  // Prestige btn
+  const needed=1000000*Math.pow(5,state.prestige);
+  document.getElementById('prestige-btn').disabled=state.totalEarned<needed;
+  document.getElementById('prestige-req').textContent='Besoin: '+formatNum(needed);
+
+  // Chest buttons
+  ['basic','epic','legendary'].forEach(t=>{
+    const btn=document.getElementById('chest-'+t);
+    const def=CHESTS[t];
+    if(btn) btn.disabled=state.energy<def.cost;
+    const costEl=document.getElementById('chest-'+t+'-cost');
+    if(costEl) costEl.textContent=formatNum(def.cost);
+  });
+
+  // Upgrades affordability
+  UPGRADES.forEach(u=>{
+    const card=document.getElementById('upg-'+u.id);
+    if(!card) return;
+    const lvl=state.upgrades[u.id]||0;
+    const cost=upgradeCost(u,lvl);
+    const locked=state.energy<cost||lvl>=u.maxLvl;
+    card.classList.toggle('locked',locked);
+    card.classList.toggle('maxed',lvl>=u.maxLvl);
+    const costEl=card.querySelector('.upg-cost');
+    if(lvl>=u.maxLvl) costEl.textContent='MAX';
+    else costEl.textContent='⚡ '+formatNum(cost);
+    card.querySelector('.upg-fill').style.width=(lvl/u.maxLvl*100)+'%';
+  });
+
+  // Skin icon
+  const skinDef=SKINS.find(s=>s.id===state.activeSkin);
+  if(skinDef) document.getElementById('click-icon').textContent=skinDef.icon;
+}
+
+// ===================== PARTICLES =====================
+function spawnParticle(e,text) {
+  const p=document.createElement('div');
+  p.className='particle';p.textContent=text;
+  const x=e.clientX||window.innerWidth/2;
+  const y=e.clientY||window.innerHeight/2;
+  p.style.left=(x-20+(Math.random()-.5)*40)+'px';
+  p.style.top=(y-10)+'px';
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(),900);
+}
+
+// ===================== NOTIFICATIONS =====================
+let notifTimeout;
+function showNotif(msg){
+  const ex=document.querySelector('.notif');
+  if(ex) ex.remove();
+  clearTimeout(notifTimeout);
+  const n=document.createElement('div');
+  n.className='notif';n.textContent=msg;
+  document.body.appendChild(n);
+  notifTimeout=setTimeout(()=>n.remove(),3000);
+}
+
+// ===================== FORMAT =====================
+function formatNum(n){
+  n=Number(n);
+  if(n>=1e15) return (n/1e15).toFixed(2)+'Qa';
+  if(n>=1e12) return (n/1e12).toFixed(2)+'T';
+  if(n>=1e9)  return (n/1e9).toFixed(2)+'B';
+  if(n>=1e6)  return (n/1e6).toFixed(2)+'M';
+  if(n>=1e3)  return (n/1e3).toFixed(1)+'K';
+  return Math.floor(n).toString();
+}
+
+// ===================== SAVE =====================
+function save(){localStorage.setItem('neonclick_save_v2',JSON.stringify(state));}
+
+// ===================== ADMIN =====================
+const ADMIN_CODE='5665';
+let adminUnlocked=false;
+
+function openAdmin(){
+  document.getElementById('admin-overlay').classList.add('open');
+  document.getElementById('admin-code-input').value='';
+  document.getElementById('admin-error').textContent='';
+  if(!adminUnlocked){document.getElementById('admin-auth').style.display='flex';document.getElementById('admin-commands').classList.remove('visible');}
+  else{document.getElementById('admin-auth').style.display='none';document.getElementById('admin-commands').classList.add('visible');}
+  setTimeout(()=>document.getElementById('admin-code-input').focus(),100);
+}
+function closeAdmin(){document.getElementById('admin-overlay').classList.remove('open');}
+function closeAdminIfOutside(e){if(e.target===document.getElementById('admin-overlay'))closeAdmin();}
+function checkAdminCode(){
+  if(document.getElementById('admin-code-input').value.trim()===ADMIN_CODE){
+    adminUnlocked=true;
+    document.getElementById('admin-auth').style.display='none';
+    document.getElementById('admin-error').textContent='';
+    document.getElementById('admin-commands').classList.add('visible');
+    showNotif('🔓 ADMIN DÉVERROUILLÉ');
+  } else {
+    document.getElementById('admin-error').textContent='✗ CODE INCORRECT';
+    document.getElementById('admin-code-input').value='';
+    document.getElementById('admin-code-input').focus();
+  }
+}
+function adminSetEnergy(){const v=parseFloat(document.getElementById('cmd-energy').value);if(isNaN(v)||v<0)return;state.energy=v;state.totalEarned=Math.max(state.totalEarned,v);updateUI();checkAchievements();save();showNotif('✅ Énergie → '+formatNum(v));}
+function adminSetPrestige(){const v=parseInt(document.getElementById('cmd-prestige').value);if(isNaN(v)||v<0)return;state.prestige=v;state.prestigeBonus=1+v*0.5;recalcStats();renderUpgrades();updateUI();save();showNotif('✅ Prestige → '+v);}
+function adminSetLevel(){const v=parseInt(document.getElementById('cmd-level').value);if(isNaN(v)||v<1)return;state.level=v;state.xp=0;state.xpMax=Math.floor(100*Math.pow(1.4,v-1));updateUI();save();showNotif('✅ Niveau → '+v);}
+function adminAdd(amount){state.energy+=amount;state.totalEarned+=amount;updateUI();checkAchievements();save();showNotif('✅ +'+formatNum(amount)+' ⚡');}
+function adminGiveTokens(amount){state.tokens+=amount;updateUI();save();showNotif('✅ +'+amount+' 🪙 TOKENS');}
+function adminMaxUpgrades(){UPGRADES.forEach(u=>state.upgrades[u.id]=u.maxLvl);recalcStats();renderUpgrades();updateUI();save();showNotif('✅ UPGRADES MAX');}
+function adminUnlockAll(){ACHIEVEMENTS.forEach(a=>{state.achievements[a.id]=true;});renderAchievements();save();showNotif('✅ TOUS LES SUCCÈS');}
+function adminActivateMulti(){state.multiActive=true;state.multiMult=10;state.multiEnd=Date.now()+60000;updateUI();save();showNotif('⚡ MULTI ×10 — 60 SEC');}
+function adminSpawnBoss(){spawnBoss(Math.min(state.prestige,BOSS_LIST.length-1));showNotif('👾 BOSS FORCÉ');}
+function adminReset(){if(!confirm('Reset la sauvegarde ?'))return;localStorage.removeItem('neonclick_save_v2');location.reload();}
+
+init();
+</script>
+</body>
+</html>
